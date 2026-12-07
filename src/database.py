@@ -1,14 +1,9 @@
-"""Модуль работы с базой данных SQLite (таблица comments)."""
 
 import sqlite3
 import os
 
 
 class DatabaseRepository:
-    """Репозиторий для работы с таблицей comments в SQLite.
-
-    Принимает путь к файлу БД или ':memory:' для тестов.
-    """
 
     MAX_NAME_LENGTH = 256
     MAX_MESSAGE_LENGTH = 8096
@@ -32,7 +27,6 @@ class DatabaseRepository:
         )
         self._connection.commit()
 
-    # ---------- валидация ----------
 
     def _validate_id(self, comment_id) -> None:
         if not isinstance(comment_id, int) or isinstance(comment_id, bool):
@@ -62,10 +56,8 @@ class DatabaseRepository:
     def _row_to_dict(row: sqlite3.Row) -> dict:
         return {"id": row["id"], "name": row["name"], "message": row["message"]}
 
-    # ---------- обязательные методы интерфейса ----------
 
     def get_by_id(self, comment_id: int) -> dict | None:
-        """Возвращает запись по ID в виде словаря или None, если записи нет."""
         self._validate_id(comment_id)
         row = self._connection.execute(
             "SELECT id, name, message FROM comments WHERE id = ?",
@@ -74,7 +66,6 @@ class DatabaseRepository:
         return self._row_to_dict(row) if row else None
 
     def get_by_name(self, username: str) -> list:
-        """Возвращает список всех записей пользователя с заданным логином."""
         self._validate_name(username)
         rows = self._connection.execute(
             "SELECT id, name, message FROM comments WHERE name = ? ORDER BY id",
@@ -83,10 +74,6 @@ class DatabaseRepository:
         return [self._row_to_dict(row) for row in rows]
 
     def add(self, comment_id: int, username: str, message: str) -> bool:
-        """Добавляет запись с валидацией типов и длин строк.
-
-        Возвращает True при успехе. При дублировании ID выбрасывает ValueError.
-        """
         self._validate_id(comment_id)
         self._validate_name(username)
         self._validate_message(message)
@@ -101,10 +88,6 @@ class DatabaseRepository:
         return True
 
     def update(self, comment_id: int, new_message: str) -> bool:
-        """Изменяет message существующей записи. Возвращает True при успехе.
-
-        Если запись не найдена — выбрасывает ValueError.
-        """
         self._validate_id(comment_id)
         self._validate_message(new_message)
         cursor = self._connection.execute(
@@ -117,10 +100,6 @@ class DatabaseRepository:
         return True
 
     def delete(self, comment_id: int) -> bool:
-        """Удаляет запись по ID. Возвращает True при успехе.
-
-        Если запись не найдена — выбрасывает ValueError.
-        """
         self._validate_id(comment_id)
         cursor = self._connection.execute(
             "DELETE FROM comments WHERE id = ?", (comment_id,)
@@ -130,14 +109,11 @@ class DatabaseRepository:
             raise ValueError(f"Запись с id={comment_id} не найдена")
         return True
 
-    # ---------- служебные ----------
 
     def count(self) -> int:
-        """Возвращает общее количество записей."""
         return self._connection.execute("SELECT COUNT(*) FROM comments").fetchone()[0]
 
     def close(self) -> None:
-        """Закрывает соединение с БД."""
         self._connection.close()
 
     def __enter__(self):

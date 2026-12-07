@@ -1,17 +1,9 @@
-"""Модуль веб-парсера: извлечение сообщений форума с HTML-страниц."""
 
 import requests
 from bs4 import BeautifulSoup
 
 
 class ForumParser:
-    """Парсер сообщений форума/веб-страниц на базе requests + BeautifulSoup.
-
-    Извлекает из HTML:
-    - ID сообщения (из атрибута data-comment-id или id вида 'comment-<id>');
-    - логин автора;
-    - текст сообщения (с сохранением внутренней HTML-разметки).
-    """
 
     DEFAULT_HEADERS = {
         "User-Agent": (
@@ -28,18 +20,14 @@ class ForumParser:
         self._session = requests.Session()
         self._session.headers.update(self.DEFAULT_HEADERS)
 
-    # ---------- загрузка ----------
 
     def _fetch_html(self, url: str) -> str:
-        """Скачивает HTML-код страницы с заголовками (User-Agent и др.)."""
         response = self._session.get(url, timeout=self._timeout)
         response.raise_for_status()
         return response.text
 
-    # ---------- разбор ----------
 
     def _extract_comment_id(self, comment) -> int | None:
-        """Извлекает ID сообщения из атрибутов элемента."""
         # Приоритет: data-comment-id
         data_id = comment.get("data-comment-id")
         if data_id and data_id.isdigit():
@@ -53,21 +41,18 @@ class ForumParser:
         return None
 
     def _extract_name(self, comment) -> str | None:
-        """Извлекает логин автора сообщения."""
         author = comment.find(class_="author") or comment.find(class_="username")
         if author and author.get_text(strip=True):
             return author.get_text(strip=True)
         return None
 
     def _extract_message(self, comment) -> str | None:
-        """Извлекает текст сообщения с сохранением внутренней HTML-разметки."""
         content = comment.find(class_="message-content") or comment.find(class_="content")
         if content:
             return content.decode_contents().strip()
         return None
 
     def parse_html(self, html: str) -> list:
-        """Разбирает переданный HTML и возвращает список словарей сообщений."""
         soup = BeautifulSoup(html, "lxml")
         comments = soup.find_all(class_="comment") or soup.find_all("article")
         parsed = []
@@ -81,20 +66,11 @@ class ForumParser:
         return parsed
 
     def parse_page(self, url: str) -> list:
-        """Скачивает страницу по URL и извлекает сообщения форума.
-
-        Возвращает список словарей вида {'id', 'name', 'message'}.
-        """
         html = self._fetch_html(url)
         return self.parse_html(html)
 
-    # ---------- сохранение ----------
 
     def save_to_db(self, parsed_data: list, repository) -> int:
-        """Сохраняет собранные сообщения в БД через DatabaseRepository.
-
-        Возвращает количество успешно добавленных записей.
-        """
         saved = 0
         for item in parsed_data:
             try:
@@ -106,5 +82,4 @@ class ForumParser:
         return saved
 
     def close(self) -> None:
-        """Закрывает HTTP-сессию."""
         self._session.close()

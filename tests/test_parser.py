@@ -1,4 +1,3 @@
-"""Тесты парсера (ForumParser) на заранее сохранённом HTML-слепке."""
 
 import unittest
 import sys
@@ -19,7 +18,6 @@ def load_fixture() -> str:
 
 
 class TestForumParser(unittest.TestCase):
-    """Тесты парсера на фикстуре — без зависимости от сети."""
 
     def setUp(self):
         self.parser = ForumParser()
@@ -28,29 +26,23 @@ class TestForumParser(unittest.TestCase):
     def tearDown(self):
         self.parser.close()
 
-    # ---------- parse_html ----------
 
     def test_parse_html_extracts_all_comments(self):
-        """Парсер извлекает все сообщения из сохранённого HTML-слепка."""
         parsed = self.parser.parse_html(self.html)
         self.assertEqual(len(parsed), 3)
         self.assertEqual([item["id"] for item in parsed], [101, 102, 103])
 
     def test_parse_html_extracts_names_and_messages(self):
-        """Парсер корректно извлекает логины и текст сообщений."""
         parsed = self.parser.parse_html(self.html)
         first = parsed[0]
         self.assertEqual(first["name"], "ivan_petrov")
         self.assertIn("<b>requests</b>", first["message"])  # HTML-разметка сохранена
 
     def test_parse_html_empty_page(self):
-        """Страница без сообщений даёт пустой список без ошибок."""
         self.assertEqual(self.parser.parse_html("<html><body></body></html>"), [])
 
-    # ---------- parse_page (HTTP замокан) ----------
 
     def test_parse_page_uses_user_agent_and_parses(self):
-        """parse_page отправляет заголовки User-Agent и разбирает ответ."""
         with patch.object(self.parser._session, "get") as mock_get:
             mock_get.return_value.text = self.html
             mock_get.return_value.raise_for_status = lambda: None
@@ -59,10 +51,8 @@ class TestForumParser(unittest.TestCase):
         # Проверяем, что в сессии установлен заголовок User-Agent
         self.assertIn("User-Agent", self.parser._session.headers)
 
-    # ---------- save_to_db ----------
 
     def test_save_to_db_saves_all_records(self):
-        """save_to_db сохраняет все распарсенные сообщения в репозиторий."""
         repo = DatabaseRepository(":memory:")
         parsed = self.parser.parse_html(self.html)
         saved = self.parser.save_to_db(parsed, repo)
@@ -72,7 +62,6 @@ class TestForumParser(unittest.TestCase):
         repo.close()
 
     def test_save_to_db_skips_duplicates(self):
-        """save_to_db пропускает дубли ID, не падая с ошибкой."""
         repo = DatabaseRepository(":memory:")
         repo.add(101, "ivan_petrov", "Уже есть")
         parsed = self.parser.parse_html(self.html)
